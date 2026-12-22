@@ -86,7 +86,7 @@ def reference_element(degree: int) -> ReferenceElement:
 
 
 def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
-    """Offset provider connecting every point of an element with all its modes and vice versa."""
+    """Offset provider: all modes of a point or mode, and all points of a mode, in one element."""
     size = {Mode: (degree + 1) ** 2, QuadPoint: (degree + 1) ** 2, FacePoint: degree + 1}
     return {
         offset.value: gtx.as_connectivity(

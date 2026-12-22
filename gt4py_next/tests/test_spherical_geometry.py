@@ -3,6 +3,7 @@ import pytest
 from numpy.polynomial import legendre
 from numpy_reference import basis
 
+from dg_next.dimensions import EY
 from dg_next.spherical_geometry import spherical_geometry
 
 ROWS = 6
@@ -29,10 +30,20 @@ def test_trigonometric_tables(degree):
     np.testing.assert_allclose(geometry.sin_quad.asnumpy(), np.sin(theta), rtol=0, atol=1e-15)
 
 
-@pytest.mark.parametrize("degree", [1, 2, 3])
-def test_cos_north(degree):
-    geometry = spherical_geometry(degree, ROWS)
-    cos_north = geometry.cos_north.asnumpy()
+def test_domains():
+    geometry = spherical_geometry(1, ROWS)
+    for field, start in [
+        (geometry.cos_quad, 0),
+        (geometry.sin_quad, 0),
+        (geometry.cos_north, -1),
+        (geometry.inverse_mass, 0),
+    ]:
+        rows = field.domain[EY].value
+        assert (rows.start, rows.stop) == (start, ROWS)
+
+
+def test_cos_north():
+    cos_north = spherical_geometry(1, ROWS).cos_north.asnumpy()
     band = np.pi / ROWS
     for row in range(-1, ROWS):
         if row in (-1, ROWS - 1):

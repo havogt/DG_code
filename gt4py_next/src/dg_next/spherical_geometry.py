@@ -13,10 +13,10 @@ class SphericalGeometry(NamedTuple):
     Geometry of `rows` latitude bands of equal size covering [-pi/2, pi/2]; row 0 touches the
     south pole, and the elements are uniform in longitude.
 
-    `cos_north` holds the cosine at the northern face of each row, from EY = -1 (the south pole)
-    to EY = rows - 1 (the north pole), exactly zero at both poles. `inverse_mass` is, per row,
-    the inverse of M_ij = sum_q w_q phi_i(q) phi_j(q) cos(theta_q) on the reference element,
-    without the band size.
+    `cos_north` holds the cosine at the northern face of each row and, at EY = -1, at the southern
+    face of row 0. It is exactly zero at both poles. `inverse_mass` is, per row, the inverse of
+    M_ij = sum_q w_q phi_i(q) phi_j(q) cos(theta_q) on the reference element [-1, 1]^2; the
+    mass matrix of the element is hx hy / 4 times M.
     """
 
     cos_quad: gtx.Field[[EY, QuadPoint], gtx.float64]

@@ -11,6 +11,8 @@ from dg_next.williamson import (
 
 N = 64
 LONGITUDE = 2 * np.pi * np.arange(N) / N
+# A full circle through both poles, on which the fields are periodic; the cosine is negative on half
+# of it and never zero.
 LATITUDE = 2 * np.pi * (np.arange(N) + 0.5) / N
 COS_LAT = np.cos(LATITUDE)[:, None]
 SIN_LAT = np.sin(LATITUDE)[:, None]
@@ -81,9 +83,11 @@ def test_non_divergent_tendency():
 
 def test_steady_zonal_flow_point_values():
     h, u, v = steady_zonal_flow(0.3, 0.0)
-    assert h[()] == pytest.approx(2.94e4 / GRAVITY)
+    assert h[()] == pytest.approx(2998.115, abs=1e-3)
     assert u[()] == pytest.approx(38.61, rel=1e-3)
     assert v[()] == 0.0
+    h_pole, _, _ = steady_zonal_flow(0.3, np.pi / 2)
+    assert h_pole[()] == pytest.approx(1092.8, abs=0.1)
 
 
 def test_rossby_haurwitz_point_values():
