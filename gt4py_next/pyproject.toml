@@ -1,0 +1,26 @@
+[project]
+name = "dg-next"
+version = "0.1.0"
+description = "Modal discontinuous Galerkin solver in gt4py.next"
+license = "GPL-3.0-only"
+requires-python = ">=3.12,<3.15"
+dependencies = ["gt4py[next]>=1.2.7", "numpy"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dg_next"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "NPY"]
