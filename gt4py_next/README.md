@@ -30,3 +30,14 @@ the L2 error with the results in `../gt4py/linear_advection/convergence_data`. I
 uv run python convergence.py 1 2 20 40
 uv run python convergence.py 1 2 20 40 --backend dace
 ```
+
+## Shallow water
+
+`shallow_water.py vortex DEGREE ORDER CELLS...` carries a balanced vortex, an exact solution, through the periodic unit square and prints the
+L2 errors of h, hu and hv and their order. `shallow_water.py bump DEGREE ORDER CELLS` lets a Gaussian height bump on a square of 1e7 m spread for
+one day and prints how well it conserves mass and momentum and keeps the symmetry of h.
+
+```
+uv run python shallow_water.py vortex 1 2 20 40 80 --backend dace
+uv run python shallow_water.py bump 3 4 40 --backend dace
+```
