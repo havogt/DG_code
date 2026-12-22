@@ -42,18 +42,21 @@ class ReferenceElement(NamedTuple):
     phi_north_T: gtx.Field[[Mode, M2FDim], gtx.float64]
 
 
+def normalized_legendre(points, degree: int, derivative: int = 0) -> np.ndarray:
+    """Orthonormal 1D Legendre basis or a derivative of it; rows are modes, columns are points."""
+    normalization = np.sqrt((2 * np.arange(degree + 1) + 1) / 2)
+    coefficients = legendre.legder(np.diag(normalization), derivative)
+    return legendre.legval(points, coefficients)
+
+
 def reference_element(degree: int) -> ReferenceElement:
     """Tabulate the basis of the given degree in each direction."""
     n = degree + 1
     points, weights = legendre.leggauss(n)
-    coefficients = np.eye(n)
-    normalization = np.sqrt((2 * np.arange(n) + 1) / 2)
-    values = normalization[:, None] * legendre.legval(points, coefficients)
-    derivatives = normalization[:, None] * legendre.legval(
-        points, legendre.legder(coefficients, axis=0)
-    )
-    west = normalization[:, None] * legendre.legval([-1.0], coefficients)
-    east = normalization[:, None] * legendre.legval([1.0], coefficients)
+    values = normalized_legendre(points, degree)
+    derivatives = normalized_legendre(points, degree, derivative=1)
+    west = normalized_legendre([-1.0], degree)
+    east = normalized_legendre([1.0], degree)
 
     # rows: modes, columns: points
     phi = np.kron(values, values)

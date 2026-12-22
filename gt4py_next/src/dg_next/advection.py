@@ -104,11 +104,15 @@ def right_hand_side(
     return 2.0 / hx * (volume_x - faces_x) + 2.0 / hy * (volume_y - faces_y)
 
 
-def fill_periodic_halo(u: gtx.Field) -> None:
-    """Fill the one-element halo of `u` periodically; the interior of `u` starts at element 0."""
-    nx = u.domain[EX].value.stop - 1
-    ny = u.domain[EY].value.stop - 1
-    u[EX(-1)] = u[EX(nx - 1)]
-    u[EX(nx)] = u[EX(0)]
-    u[EY(-1)] = u[EY(ny - 1)]
-    u[EY(ny)] = u[EY(0)]
+def with_periodic_halo(u: gtx.Field) -> gtx.Field:
+    """Return `u` with one periodic halo element on each side in x and y."""
+    nx = u.domain[EX].value.stop
+    ny = u.domain[EY].value.stop
+    n_mode = u.domain[Mode].value.stop
+    padded = gtx.zeros({EX: (-1, nx + 1), EY: (-1, ny + 1), Mode: (0, n_mode)})
+    padded[u.domain] = u
+    padded[EX(-1)] = padded[EX(nx - 1)]
+    padded[EX(nx)] = padded[EX(0)]
+    padded[EY(-1)] = padded[EY(ny - 1)]
+    padded[EY(ny)] = padded[EY(0)]
+    return padded
