@@ -1,5 +1,7 @@
 from typing import NamedTuple
 
+from gt4py.next.utils import tree_map
+
 
 class ButcherTable(NamedTuple):
     """Coefficients of an explicit Runge-Kutta method; `a[i][j]` is given for `j < i` only."""
@@ -41,9 +43,19 @@ RUNGE_KUTTA: dict[int, ButcherTable] = {
 
 
 def runge_kutta_step(u, dt: float, table: ButcherTable, tendency):
-    """Advance `u` by `dt`, where `tendency(u)` returns `du/dt` on the same domain."""
+    """
+    Advance `u` by `dt`, where `tendency(u)` returns `du/dt` on the same domain.
+
+    `u` is a field or a tuple of fields.
+    """
+
+    def advance(c, k):
+        """u + dt sum_j c_j k_j"""
+        return tree_map(
+            lambda u_n, *k_n: u_n + dt * sum(c_j * k_j for c_j, k_j in zip(c, k_n, strict=True))
+        )(u, *k)
+
     k = []
     for a_i in table.a:
-        increment = sum(a_ij * k_j for a_ij, k_j in zip(a_i, k, strict=True))
-        k.append(tendency(u + dt * increment))
-    return u + dt * sum(b_j * k_j for b_j, k_j in zip(table.b, k, strict=True))
+        k.append(tendency(advance(a_i, k)))
+    return advance(table.b, k)

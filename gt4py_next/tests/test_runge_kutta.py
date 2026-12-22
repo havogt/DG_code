@@ -22,3 +22,12 @@ def test_order(order):
     error_2n = np.max(np.abs(integrate(u0, order, 64) - exact))
     observed_order = np.log2(error_n / error_2n)
     assert observed_order == pytest.approx(order, abs=0.1)
+
+
+def test_tuple_state():
+    """x'' = -x as a system, with the Taylor polynomial of exp(i dt) as the amplification factor."""
+    dt = 0.5
+    x, y = (gtx.as_field((Mode,), np.array(values)) for values in ([1.0, 0.0], [0.0, 1.0]))
+    x, y = runge_kutta_step((x, y), dt, RUNGE_KUTTA[4], lambda u: (-u[1], u[0]))
+    factor = 1 + 1j * dt - dt**2 / 2 - 1j * dt**3 / 6 + dt**4 / 24
+    np.testing.assert_allclose(x.asnumpy() + 1j * y.asnumpy(), factor * np.array([1, 1j]))
