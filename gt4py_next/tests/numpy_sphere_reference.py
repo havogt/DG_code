@@ -3,7 +3,7 @@ from numpy_reference import basis
 
 
 def _fluxes(state, gravity):
-    """Fluxes (F, G) of the spherical shallow water equations in longitude and latitude."""
+    """Fluxes (F, G) in longitude and latitude, without the factors cos(theta) and 1 / radius."""
     h, hu, hv = state
     pressure = gravity * h**2 / 2.0
     u = hu / h
@@ -14,7 +14,13 @@ def _fluxes(state, gravity):
 
 
 def right_hand_side(u, degree, wave_speed, radius, rotation, gravity):
-    """Integrate the spherical shallow water DG weak form and solve its mass systems."""
+    """
+    Integrate the spherical shallow water DG weak form and solve its mass systems.
+
+    `u[k, x, y, m]` is the coefficient of mode m of h, hu, hv (k = 0, 1, 2) in the element x in
+    longitude and y in latitude, counted from the south pole. All integrals, also the one in the
+    mass matrix, use degree + 1 Gauss-Legendre points per direction.
+    """
     _, nx, ny, n_mode = u.shape
     assert n_mode == (degree + 1) ** 2
     dlon = 2.0 * np.pi / nx
