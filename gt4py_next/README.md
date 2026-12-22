@@ -50,6 +50,6 @@ run it prints the relative change of the total mass and energy and the extrema o
 The elements next to the poles are narrow and limit the time step. `--output FILE.npz` writes the final state and the mass and energy series.
 
 ```
-uv run python sphere.py steady_zonal_flow 2 10 10 --dt 200 --days 2
-uv run python sphere.py rossby_haurwitz_wave 3 40 20 --dt 2 --days 8 --backend dace --output wave.npz
+uv run python sphere.py steady_zonal_flow 2 10 10 --dt 120 --days 2
+uv run python sphere.py rossby_haurwitz_wave 3 40 20 --dt 4 --days 8 --backend dace --output wave.npz
 ```
