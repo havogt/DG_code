@@ -28,4 +28,5 @@ the L2 error with the results in `../gt4py/linear_advection/convergence_data`. I
 
 ```
 uv run python convergence.py 1 2 20 40
+uv run python convergence.py 1 2 20 40 --backend dace
 ```

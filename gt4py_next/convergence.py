@@ -4,6 +4,7 @@ from pathlib import Path
 
 import gt4py.next as gtx
 import numpy as np
+from gt4py.next.program_processors.runners.dace import run_dace_cpu
 
 from dg_next.advection import right_hand_side, with_periodic_halo
 from dg_next.modal import interpolate, l2_norm
@@ -11,9 +12,10 @@ from dg_next.reference_element import element_connectivities, reference_element
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
 
 COURANT = 0.01
+BACKENDS = {"embedded": None, "dace": run_dace_cpu}
 
 
-def advection_error(degree, order, cells):
+def advection_error(degree, order, cells, backend):
     """L2 difference to the initial modal coefficients after one period, and the number of steps."""
     h = 1.0 / cells
     dt = COURANT * h / (degree + 1)
@@ -21,6 +23,7 @@ def advection_error(degree, order, cells):
     cell_size = (h, h)
     element = reference_element(degree)
     connectivities = element_connectivities(degree)
+    operator = right_hand_side.with_backend(backend)
     initial = interpolate(
         lambda x, y: np.sin(2.0 * np.pi * x) * np.sin(2.0 * np.pi * y),
         degree,
@@ -30,7 +33,7 @@ def advection_error(degree, order, cells):
 
     def tendency(u):
         du_dt = gtx.zeros(u.domain)
-        right_hand_side(
+        operator(
             with_periodic_halo(u),
             element,
             (1.0, 1.0),
@@ -61,6 +64,7 @@ def main():
     parser.add_argument("degree", type=int, metavar="DEGREE")
     parser.add_argument("order", type=int, choices=RUNGE_KUTTA, metavar="ORDER")
     parser.add_argument("cells", type=int, nargs="+", metavar="CELLS")
+    parser.add_argument("--backend", choices=BACKENDS, default="embedded")
     args = parser.parse_args()
 
     failed = False
@@ -68,7 +72,7 @@ def main():
     for cells in args.cells:
         reference = reference_error(args.degree, args.order, cells)
         start = time.perf_counter()
-        error, steps = advection_error(args.degree, args.order, cells)
+        error, steps = advection_error(args.degree, args.order, cells, BACKENDS[args.backend])
         seconds = time.perf_counter() - start
         difference = abs(error - reference) / reference
         failed = failed or difference >= 5e-5
