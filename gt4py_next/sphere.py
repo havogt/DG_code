@@ -147,8 +147,8 @@ def main():
     for step in range(steps + 1):
         if step in report_steps:
             mass, energy, min_h, max_h = diagnostics(state, element, geometry)
-            if not np.isfinite(min_h) or not np.isfinite(max_h):
-                raise SystemExit(f"h is not finite at {step * dt / 3600.0:.3f} hours")
+            if not (min_h > 0.0 and np.isfinite(max_h)):
+                raise SystemExit(f"h is not positive and finite at {step * dt / 3600.0:.3f} hours")
             if reference is None:
                 reference = mass, energy
             hours = step * dt / 3600.0
@@ -167,7 +167,7 @@ def main():
     summary = f"{args.case} {args.degree} {args.nlon} {args.nlat} {dt:g} {steps}"
     if args.case == "steady_zonal_flow":
         summary += f" {relative_l2_error(state[0], case, args.degree, args.nlon, args.nlat):.5e}"
-    summary += f" {seconds / (steps - 1):.3f}"
+    summary += f" {seconds / max(steps - 1, 1):.3f}"
     print(summary)
 
     if args.output:

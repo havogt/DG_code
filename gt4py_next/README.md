@@ -45,8 +45,8 @@ uv run python shallow_water.py bump 3 4 40 --backend dace
 ## Shallow water on the sphere
 
 `sphere.py CASE DEGREE NLON NLAT --dt SECONDS --days DAYS` integrates a test case of Williamson et al. (1992) on `NLON x NLAT` elements in
-longitude and latitude with the fourth-order Runge-Kutta method: `steady_zonal_flow` (case 2) or `rossby_haurwitz_wave` (case 6). Nine times during the
-run it prints the relative change of the total mass and energy and the extrema of h, and at the end, for the steady flow, the relative L2 error of h.
+longitude and latitude with the fourth-order Runge-Kutta method: `steady_zonal_flow` (case 2) or `rossby_haurwitz_wave` (case 6). `--dt` is
+shortened where needed to end exactly after `DAYS`. At the start and after every eighth of the run it prints the relative change of the total mass and energy and the extrema of h, and at the end, for the steady flow, the relative L2 error of h.
 The elements next to the poles are narrow and limit the time step. `--output FILE.npz` writes the final state and the mass and energy series.
 
 ```
