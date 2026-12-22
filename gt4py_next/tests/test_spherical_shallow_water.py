@@ -27,13 +27,13 @@ on_all_backends = pytest.mark.parametrize(
 )
 
 
-def evaluate_rhs(state, operator):
+def evaluate_rhs(state, operator, with_halo=with_periodic_halo):
     n_mode = state.shape[-1]
     degree = round(np.sqrt(n_mode)) - 1
     domain = {EX: (0, NX), EY: (0, NY), Mode: (0, n_mode)}
     out = tuple(gtx.zeros(domain) for _ in state)
     operator(
-        tuple(with_periodic_halo(gtx.as_field(domain, component)) for component in state),
+        tuple(with_halo(gtx.as_field(domain, component)) for component in state),
         reference_element(degree),
         spherical_geometry(degree, NY),
         EARTH_RADIUS,
@@ -89,3 +89,19 @@ def test_mass_conservation(degree, operator):
     theta = -np.pi / 2.0 + (np.arange(NY)[:, None] + (eta.ravel() + 1.0) / 2.0) * (np.pi / NY)
     integrals = np.einsum("xyq,yq->xy", h_t, quad_weight * np.cos(theta))
     assert np.abs(np.sum(integrals)) < 1e-13 * np.sum(np.abs(integrals))
+
+
+@pytest.mark.parametrize("degree", [1, 2, 3])
+@on_all_backends
+def test_no_flux_through_poles(degree, operator):
+    def with_other_values_beyond_poles(u):
+        padded = with_periodic_halo(u)
+        for row in (-1, NY):
+            padded[EY(row)] = 1.5 * padded[EY(row)]
+        return padded
+
+    state = random_state(degree)
+    np.testing.assert_array_equal(
+        evaluate_rhs(state, operator, with_other_values_beyond_poles),
+        evaluate_rhs(state, operator),
+    )

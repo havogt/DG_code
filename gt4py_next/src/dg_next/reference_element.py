@@ -25,8 +25,8 @@ class ReferenceElement(NamedTuple):
     Orthonormal tensor-product Legendre basis on [-1, 1]^2, tabulated at Gauss-Legendre points.
 
     Mode m * (degree + 1) + n is of degree m in xi and n in eta; quadrature points are numbered
-    the same way. A face has degree + 1 points. The `_T` tables are transposed, with rows modes
-    and columns points: `phi_T` is the transposed `phi`, the others the face tables.
+    the same way. A face has degree + 1 points. The `_T` tables are the transposed ones, with
+    modes as rows and points as columns.
     """
 
     phi: gtx.Field[[QuadPoint, Q2MDim], gtx.float64]
