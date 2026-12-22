@@ -7,6 +7,7 @@ from numpy.polynomial import legendre
 from dg_next.dimensions import (
     F2M,
     M2F,
+    M2M,
     M2Q,
     Q2M,
     F2MDim,
@@ -85,7 +86,7 @@ def reference_element(degree: int) -> ReferenceElement:
 
 
 def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
-    """Offset provider connecting every point of an element with all its modes and vice versa."""
+    """Offset provider: all modes of a point or mode, and all points of a mode, in one element."""
     size = {Mode: (degree + 1) ** 2, QuadPoint: (degree + 1) ** 2, FacePoint: degree + 1}
     return {
         offset.value: gtx.as_connectivity(
@@ -93,5 +94,5 @@ def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
             offset.source,
             np.tile(np.arange(size[offset.source], dtype=np.int32), (size[offset.target[0]], 1)),
         )
-        for offset in (Q2M, F2M, M2Q, M2F)
+        for offset in (Q2M, F2M, M2Q, M2F, M2M)
     }
