@@ -13,7 +13,7 @@ from dg_next.reference_element import element_connectivities, reference_element
 NX = 5
 NY = 4
 VELOCITY = (1.0, -0.5)
-WAVE_SPEED = 1.0
+WAVE_SPEED = 1.5
 CELL_SIZE = (0.7, 1.1)
 
 on_all_backends = pytest.mark.parametrize(

@@ -31,7 +31,7 @@ def at_quad_points(u: ModalField, phi: gtx.Field[[QuadPoint, Q2MDim], gtx.float6
 
 @gtx.field_operator
 def at_face_points(u: ModalField, phi: gtx.Field[[FacePoint, F2MDim], gtx.float64]) -> FaceField:
-    """sum_j phi_j(f) u_j"""
+    """sum_j phi_j(k) u_j, at the points k of a face"""
     return neighbor_sum(phi * u(F2M), axis=F2MDim)
 
 
@@ -51,7 +51,7 @@ def face_integral(
     test: gtx.Field[[Mode, M2FDim], gtx.float64],
     weight: gtx.Field[[FacePoint], gtx.float64],
 ) -> ModalField:
-    """sum_f w_f test_i(f) f(f)"""
+    """sum_k w_k test_i(k) f(k), over the points k of a face"""
     return neighbor_sum(test * (weight * f)(M2F), axis=M2FDim)
 
 
@@ -74,8 +74,9 @@ def right_hand_side(
     """
     du/dt = -div(velocity u) in modal coefficients.
 
-    `u` needs one halo element on each side. The basis is orthonormal, so the mass matrix is
-    hx hy / 4 times the identity; dividing by it leaves the factors 2 / hx and 2 / hy.
+    `u` needs one halo element on each side, filled with the neighbour values. The basis is
+    orthonormal, so the mass matrix is hx hy / 4 times the identity; dividing by it leaves the
+    factors 2 / hx and 2 / hy.
     """
     bx, by = velocity
     hx, hy = cell_size
@@ -104,7 +105,7 @@ def right_hand_side(
 
 
 def fill_periodic_halo(u: gtx.Field) -> None:
-    """Fill the one-element halo of `u` periodically, without its corners."""
+    """Fill the one-element halo of `u` periodically; the interior of `u` starts at element 0."""
     nx = u.domain[EX].value.stop - 1
     ny = u.domain[EY].value.stop - 1
     u[EX(-1)] = u[EX(nx - 1)]

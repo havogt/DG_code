@@ -55,6 +55,7 @@ def reference_element(degree: int) -> ReferenceElement:
     west = normalization[:, None] * legendre.legval([-1.0], coefficients)
     east = normalization[:, None] * legendre.legval([1.0], coefficients)
 
+    # rows: modes, columns: points
     phi = np.kron(values, values)
     dphi_dxi = np.kron(derivatives, values)
     dphi_deta = np.kron(values, derivatives)
