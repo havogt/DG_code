@@ -1,4 +1,5 @@
 import gt4py.next as gtx
+import numpy as np
 
 from dg_next.dimensions import EX, EY, F2MDim, FacePoint, Q2MDim, QuadPoint
 from dg_next.operators import (
@@ -37,7 +38,10 @@ def state_at_face_points(
 
 @gtx.field_operator
 def fluxes_at_quad_points(state: QuadState, gravity: gtx.float64) -> tuple[QuadState, QuadState]:
-    """x flux (hu, hu u + g h^2 / 2, hv u); y flux (hv, hu v, hv v + g h^2 / 2)"""
+    """
+    x flux (hu, hu u + g h^2 / 2, hv u) and y flux (hv, hu v, hv v + g h^2 / 2),
+    with u = hu / h and v = hv / h
+    """
     h, hu, hv = state
     u = hu / h
     v = hv / h
@@ -49,7 +53,10 @@ def fluxes_at_quad_points(state: QuadState, gravity: gtx.float64) -> tuple[QuadS
 
 @gtx.field_operator
 def fluxes_at_face_points(state: FaceState, gravity: gtx.float64) -> tuple[FaceState, FaceState]:
-    """x flux (hu, hu u + g h^2 / 2, hv u); y flux (hv, hu v, hv v + g h^2 / 2)"""
+    """
+    x flux (hu, hu u + g h^2 / 2, hv u) and y flux (hv, hu v, hv v + g h^2 / 2),
+    with u = hu / h and v = hv / h
+    """
     h, hu, hv = state
     u = hu / h
     v = hv / h
@@ -143,3 +150,9 @@ def right_hand_side(
     flux_x, flux_y = fluxes_at_quad_points(state_quad, gravity)
     flux_east, flux_north = numerical_fluxes(state, element, gravity, wave_speed)
     return state_minus_divergence(flux_x, flux_y, flux_east, flux_north, element, cell_size)
+
+
+def max_wave_speed(state: ModalState, element: ReferenceElement, gravity: float) -> float:
+    """max over the quadrature points of sqrt(gravity h) + hypot(hu, hv) / h."""
+    h, hu, hv = (component.asnumpy() @ element.phi.asnumpy().T for component in state)
+    return float(np.max(np.sqrt(gravity * h) + np.hypot(hu, hv) / h))

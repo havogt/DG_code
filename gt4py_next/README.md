@@ -31,18 +31,25 @@ uv run python convergence.py 1 2 20 40
 uv run python convergence.py 1 2 20 40 --backend dace
 ```
 
-## Shallow water on the sphere
+## Shallow water
 
-`sphere.py {steady_zonal_flow,rossby_haurwitz_wave} DEGREE NLON NLAT --dt SECONDS --days DAYS
-[--backend {embedded,dace}] [--output FILE.npz]` integrates Williamson et al. (1992) test case 2
-(a steady zonal flow) or 6 (a Rossby-Haurwitz wave of number 4) with RK4 on `NLON x NLAT` elements of
-the given degree. The number of steps is `ceil(T / dt)` and `dt` is reduced to fit. Every eighth of
-the run it reports the time, the change of the total mass and energy, and the extrema of h, and it
-stops if h is not finite. At the end it prints the relative L2 error of h against the exact steady
-solution (for the steady zonal flow only) and the seconds per step. `--output` writes the modal
-state, the degree, and the times in hours, mass and energy of the report lines.
+`shallow_water.py vortex DEGREE ORDER CELLS...` carries a balanced vortex, an exact solution, through the periodic unit square and prints the
+L2 errors of h, hu and hv and their order. `shallow_water.py bump DEGREE ORDER CELLS` lets a Gaussian height bump on a square of 1e7 m spread for
+one day and prints how well it conserves mass and momentum and keeps the symmetry of h.
 
 ```
-uv run python sphere.py steady_zonal_flow 4 32 16 --dt 300 --days 5
-uv run python sphere.py rossby_haurwitz_wave 4 32 16 --dt 300 --days 10 --output wave.npz
+uv run python shallow_water.py vortex 1 2 20 40 80 --backend dace
+uv run python shallow_water.py bump 3 4 40 --backend dace
+```
+
+## Shallow water on the sphere
+
+`sphere.py CASE DEGREE NLON NLAT --dt SECONDS --days DAYS` integrates a test case of Williamson et al. (1992) on `NLON x NLAT` elements in
+longitude and latitude with the fourth-order Runge-Kutta method: `steady_zonal_flow` (case 2) or `rossby_haurwitz_wave` (case 6). Nine times during the
+run it prints the relative change of the total mass and energy and the extrema of h, and at the end, for the steady flow, the relative L2 error of h.
+The elements next to the poles are narrow and limit the time step. `--output FILE.npz` writes the final state and the mass and energy series.
+
+```
+uv run python sphere.py steady_zonal_flow 2 10 10 --dt 200 --days 2
+uv run python sphere.py rossby_haurwitz_wave 3 40 20 --dt 2 --days 8 --backend dace --output wave.npz
 ```

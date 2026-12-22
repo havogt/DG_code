@@ -17,6 +17,7 @@ from dg_next.reference_element import (
     reference_element,
 )
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
+from dg_next.shallow_water import max_wave_speed
 from dg_next.spherical_geometry import SphericalGeometry, spherical_geometry
 from dg_next.spherical_shallow_water import right_hand_side
 from dg_next.williamson import (
@@ -52,16 +53,6 @@ def initial_state(case, degree, nlon, nlat):
         )
 
     return tuple(interpolate_component(index) for index in range(3))
-
-
-def wave_speed(case, degree, nlon, nlat):
-    """Maximum of sqrt(g h) + sqrt(u^2 + v^2) over the interpolation points of all elements."""
-    n = degree + 1
-    points = np.linspace(-1.0, 1.0, n)
-    longitude = 2.0 * np.pi / nlon * (np.arange(nlon)[:, None] + (points + 1.0) / 2.0)
-    latitude = np.pi / nlat * (np.arange(nlat)[:, None] + (points + 1.0) / 2.0) - np.pi / 2
-    h, u, v = case(longitude.ravel()[:, None], latitude.ravel()[None, :])
-    return float(np.max(np.sqrt(GRAVITY * h) + np.sqrt(u**2 + v**2)))
 
 
 def diagnostics(state, element: ReferenceElement, geometry: SphericalGeometry):
@@ -121,11 +112,12 @@ def main():
 
     case = CASES[args.case]
     element = reference_element(args.degree)
+    connectivities = element_connectivities(args.degree)
     geometry = spherical_geometry(args.degree, args.nlat)
     cell_size = (EARTH_RADIUS * 2.0 * np.pi / args.nlon, EARTH_RADIUS * np.pi / args.nlat)
     operator = right_hand_side.with_backend(BACKENDS[args.backend])
     state = initial_state(case, args.degree, args.nlon, args.nlat)
-    speed = wave_speed(case, args.degree, args.nlon, args.nlat)
+    wave_speed = max_wave_speed(state, element, GRAVITY)
 
     def tendency(state):
         du_dt = tuple(gtx.zeros(component.domain) for component in state)
@@ -136,10 +128,10 @@ def main():
             EARTH_RADIUS,
             EARTH_ROTATION,
             GRAVITY,
-            speed,
+            wave_speed,
             cell_size,
             out=du_dt,
-            offset_provider=element_connectivities(args.degree),
+            offset_provider=connectivities,
         )
         return du_dt
 
