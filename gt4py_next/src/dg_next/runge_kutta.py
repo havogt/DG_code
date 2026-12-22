@@ -2,7 +2,7 @@ from typing import NamedTuple
 
 
 class ButcherTable(NamedTuple):
-    """Explicit Runge-Kutta coefficients; row `i` of `a` contains its first `i` entries."""
+    """Coefficients of an explicit Runge-Kutta method; `a[i][j]` is given for `j < i` only."""
 
     a: tuple[tuple[float, ...], ...]
     b: tuple[float, ...]

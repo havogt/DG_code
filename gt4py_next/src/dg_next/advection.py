@@ -105,7 +105,7 @@ def right_hand_side(
 
 
 def with_periodic_halo(u: gtx.Field) -> gtx.Field:
-    """Return `u` with one periodic halo element on each side in x and y."""
+    """Add one periodic halo element on each side of `u`, whose elements are numbered from 0."""
     nx = u.domain[EX].value.stop
     ny = u.domain[EY].value.stop
     n_mode = u.domain[Mode].value.stop

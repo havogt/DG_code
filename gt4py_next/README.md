@@ -24,7 +24,7 @@ The first command takes seconds. The second one also compiles the operators with
 ## Convergence
 
 `convergence.py DEGREE ORDER CELLS...` advects `sin(2 pi x) sin(2 pi y)` for one period on `CELLS x CELLS` elements and compares
-the L2 error with the results in `../gt4py/linear_advection/convergence_data`. It fails if they differ in the first four digits.
+the L2 error with the results in `../gt4py/linear_advection/convergence_data`. It fails if the relative difference is 5e-5 or more.
 
 ```
 uv run python convergence.py 1 2 20 40
