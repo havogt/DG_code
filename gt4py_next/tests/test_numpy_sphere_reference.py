@@ -119,14 +119,47 @@ def test_exact_tendency(degree):
     assert np.all(order >= degree - 0.2)
 
 
-@pytest.mark.parametrize("degree", [1, 2, 3])
-def test_mass(degree):
-    nx, ny = 5, 4
+def random_state(nx, ny, degree):
     rng = np.random.default_rng(0)
     state = rng.normal(size=(3, nx, ny, (degree + 1) ** 2))
     state[0, :, :, 0] = 1000.0 * (1.0 + 0.1 * rng.normal(size=(nx, ny)))
+    return state
+
+
+@pytest.mark.parametrize("degree", [1, 2, 3])
+def test_mass(degree):
+    nx, ny = 5, 4
+    state = random_state(nx, ny, degree)
     tendency = right_hand_side(state, degree, WAVE_SPEED, EARTH_RADIUS, EARTH_ROTATION, GRAVITY)
     _, _, weight, phi = gauss_points(nx, ny, degree)
     h_t = np.einsum("xym,mq->xyq", tendency[0], phi)
     integrals = np.einsum("xyq,yq->xy", h_t, weight)
     assert np.abs(np.sum(integrals)) < 1e-14 * np.sum(np.abs(integrals))
+
+
+@pytest.mark.parametrize("degree", [1, 2, 3])
+def test_dissipation(degree):
+    """The wave speed a adds -a / (2 R) times the face integral of jump^2 cos to d/dt of u^2 / 2."""
+    nx, ny = 5, 4
+    state = random_state(nx, ny, degree)
+    slow, fast = (
+        right_hand_side(state, degree, wave_speed, EARTH_RADIUS, EARTH_ROTATION, GRAVITY)
+        for wave_speed in (WAVE_SPEED, 2.0 * WAVE_SPEED)
+    )
+    _, _, weight, phi = gauss_points(nx, ny, degree)
+    u = np.einsum("kxym,mq->kxyq", state, phi)
+    added_tendency = np.einsum("kxym,mq->kxyq", fast - slow, phi)
+    actual = np.einsum("kxyq,kxyq,yq->k", u, added_tendency, weight)
+
+    nodes, weights_1d = np.polynomial.legendre.leggauss(degree + 1)
+    one = np.ones(1)
+    west, east, south, north = (
+        np.einsum("kxym,mf->kxyf", state, basis(xi, eta, degree))
+        for xi, eta in ((-one, nodes), (one, nodes), (nodes, -one), (nodes, one))
+    )
+    jump_lon = np.roll(west, -1, axis=1) - east
+    jump_lat = south[:, :, 1:] - north[:, :, :-1]
+    cos_face = np.cos(-np.pi / 2.0 + np.arange(1, ny) * np.pi / ny)
+    jumps = np.pi / ny / 2.0 * np.einsum("kxyf,f->k", jump_lon**2, weights_1d)
+    jumps += np.pi / nx * np.einsum("kxyf,f,y->k", jump_lat**2, weights_1d, cos_face)
+    np.testing.assert_allclose(actual, -WAVE_SPEED / (2.0 * EARTH_RADIUS) * jumps, rtol=1e-11)
