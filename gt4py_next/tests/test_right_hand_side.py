@@ -5,8 +5,9 @@ from gt4py.next.program_processors.runners.dace import run_dace_cpu
 from numpy_reference import right_hand_side as numpy_right_hand_side
 from polynomials import CELL_SIZE, NX, NY, VELOCITY, polynomial_fields
 
-from dg_next.advection import right_hand_side, with_periodic_halo
+from dg_next.advection import right_hand_side
 from dg_next.dimensions import EX, EY, Mode
+from dg_next.halo import with_periodic_halo
 from dg_next.reference_element import element_connectivities, reference_element
 
 WAVE_SPEED = 1.5

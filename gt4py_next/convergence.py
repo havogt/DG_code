@@ -6,7 +6,8 @@ import gt4py.next as gtx
 import numpy as np
 from gt4py.next.program_processors.runners.dace import run_dace_cpu
 
-from dg_next.advection import right_hand_side, with_periodic_halo
+from dg_next.advection import right_hand_side
+from dg_next.halo import with_periodic_halo
 from dg_next.modal import interpolate, l2_norm
 from dg_next.reference_element import element_connectivities, reference_element
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step

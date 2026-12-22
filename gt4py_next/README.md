@@ -1,6 +1,6 @@
 # Discontinuous Galerkin in gt4py.next
 
-Modal discontinuous Galerkin solver for linear advection on a periodic rectangle, written in
+Modal discontinuous Galerkin solver for linear advection and the shallow water equations on a periodic rectangle, written in
 [`gt4py.next`](https://github.com/GridTools/gt4py). An element of degree `p` holds the `(p+1)^2` coefficients of an orthonormal
 Legendre basis. Fluxes at the faces are Rusanov fluxes, time stepping is explicit Runge-Kutta of order 1 to 4.
 
