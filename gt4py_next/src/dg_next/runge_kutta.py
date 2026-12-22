@@ -49,10 +49,12 @@ def runge_kutta_step(u, dt: float, table: ButcherTable, tendency):
     `u` is a field or a tuple of fields.
     """
 
-    def advance(c, k):
-        """u + dt sum_j c_j k_j"""
+    def advance(weights, k):
+        """u + dt sum_j weights_j k_j"""
         return tree_map(
-            lambda u_n, *k_n: u_n + dt * sum(c_j * k_j for c_j, k_j in zip(c, k_n, strict=True))
+            lambda u_n, *k_n: (
+                u_n + dt * sum(w_j * k_j for w_j, k_j in zip(weights, k_n, strict=True))
+            )
         )(u, *k)
 
     k = []

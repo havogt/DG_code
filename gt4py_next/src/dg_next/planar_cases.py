@@ -4,8 +4,8 @@ import numpy as np
 def vortex(x, y, t, gravity):
     """
     Vortex in cyclostrophic balance, g dh/dr = v_theta^2 / r with
-    v_theta = V (r/s) exp((1 - r^2/s^2)/2), carried by a constant flow on the periodic
-    unit square.
+    v_theta = V (r/s) exp((1 - r^2/s^2)/2), V = 0.25 and s = 1/16, carried by a constant flow
+    on the periodic unit square.
     """
     mean_u, mean_v = 0.5, 0.25
     radius = 1.0 / 16.0
@@ -22,6 +22,6 @@ def vortex(x, y, t, gravity):
 
 
 def height_bump(x, y):
-    """Gaussian depth perturbation at rest on the square of side 1e7."""
+    """Gaussian bump of 100 m on a depth of 1000 m, at rest in the middle of a square of 1e7 m."""
     h = 1000.0 + 100.0 * np.exp(-((x - 5e6) ** 2 + (y - 5e6) ** 2) / (2.0 * 5e5**2))
     return h, np.zeros_like(h), np.zeros_like(h)

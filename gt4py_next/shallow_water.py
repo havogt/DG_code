@@ -6,7 +6,6 @@ import gt4py.next as gtx
 import numpy as np
 from gt4py.next.program_processors.runners.dace import run_dace_cpu
 
-from dg_next.dimensions import Mode
 from dg_next.halo import with_periodic_halo
 from dg_next.modal import interpolate, l2_norm
 from dg_next.planar_cases import height_bump, vortex
@@ -18,9 +17,8 @@ BACKENDS = {"embedded": None, "dace": run_dace_cpu}
 SECONDS_PER_DAY = 86400.0
 
 
-def integrate(state, cell_size, gravity, end_time, courant, order, backend):
+def integrate(state, degree, cell_size, gravity, end_time, courant, order, backend):
     """Advance `state` to `end_time`; returns the state, the steps, dt and the wave speed."""
-    degree = round(np.sqrt(state[0].domain[Mode].value.stop)) - 1
     element = reference_element(degree)
     connectivities = element_connectivities(degree)
     operator = right_hand_side.with_backend(backend)
@@ -61,36 +59,31 @@ def integral(u, cell_size):
     return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)
 
 
-def symmetry_deviation(h, degree):
+def symmetry_deviation(u, degree):
     """
-    Largest deviation of the modal coefficients of `h` from the mirror in x (ex reversed,
-    mode m times (-1)^m), the mirror in y (ey reversed, mode n times (-1)^n) and the
-    transpose (ex with ey, m with n), over the largest coefficient of h - 1000.
+    Largest difference between the modal coefficients of `u` and those of its mirror images in x
+    and y and its transpose, on a square grid. The mirror images of mode (m, n) have the
+    factors (-1)^m and (-1)^n.
     """
-    coefficients = h.asnumpy()
-    nx, ny, n_mode = coefficients.shape
-    modes = np.arange(n_mode)
-    mirror_x = coefficients[::-1, :, :] * np.where(modes // (degree + 1) % 2, -1.0, 1.0)
-    mirror_y = coefficients[:, ::-1, :] * np.where(modes % (degree + 1) % 2, -1.0, 1.0)
-    swapped = np.transpose(coefficients.reshape(nx, ny, degree + 1, degree + 1), (1, 0, 3, 2))
-    transpose = swapped.reshape(ny, nx, n_mode)
-    perturbation = coefficients.copy()
-    perturbation[..., 0] -= 2000.0
-    return max(
-        np.max(np.abs(coefficients - mirror_x)),
-        np.max(np.abs(coefficients - mirror_y)),
-        np.max(np.abs(coefficients - transpose)),
-    ) / np.max(np.abs(perturbation))
+    n_mode = degree + 1
+    coefficients = u.asnumpy().reshape(*u.asnumpy().shape[:2], n_mode, n_mode)
+    sign = (-1.0) ** np.arange(n_mode)
+    mirror_x = coefficients[::-1, :] * sign[:, None]
+    mirror_y = coefficients[:, ::-1] * sign
+    transpose = np.transpose(coefficients, (1, 0, 3, 2))
+    return max(np.max(np.abs(coefficients - image)) for image in (mirror_x, mirror_y, transpose))
 
 
 def vortex_errors(degree, order, cells, end_time, courant, backend):
-    """L2 errors of h, hu, hv against the exact solution at `end_time`, and the steps."""
+    """L2 errors of h, hu, hv against the interpolated exact solution, and the steps."""
     gravity = 1.0
     cell_size = (1.0 / cells, 1.0 / cells)
     initial = interpolate_state(
         lambda x, y: vortex(x, y, 0.0, gravity), degree, (cells, cells), cell_size
     )
-    state, steps, _, _ = integrate(initial, cell_size, gravity, end_time, courant, order, backend)
+    state, steps, _, _ = integrate(
+        initial, degree, cell_size, gravity, end_time, courant, order, backend
+    )
     exact = interpolate_state(
         lambda x, y: vortex(x, y, end_time, gravity), degree, (cells, cells), cell_size
     )
@@ -132,7 +125,14 @@ def run_bump(args):
     initial = interpolate_state(height_bump, args.degree, (cells, cells), cell_size)
     end_time = args.days * SECONDS_PER_DAY
     state, steps, dt, wave_speed = integrate(
-        initial, cell_size, gravity, end_time, args.courant, args.order, BACKENDS[args.backend]
+        initial,
+        args.degree,
+        cell_size,
+        gravity,
+        end_time,
+        args.courant,
+        args.order,
+        BACKENDS[args.backend],
     )
     h, hu, hv = state
     initial_integral = integral(initial[0], cell_size)
@@ -140,18 +140,15 @@ def run_bump(args):
     momentum_scale = final_integral * wave_speed
     quadrature_h = h.asnumpy() @ reference_element(args.degree).phi.asnumpy().T
     relative_change = (final_integral - initial_integral) / initial_integral
-    relative_hu = integral(hu, cell_size) / momentum_scale
-    relative_hv = integral(hv, cell_size) / momentum_scale
+    scaled_hu = integral(hu, cell_size) / momentum_scale
+    scaled_hv = integral(hv, cell_size) / momentum_scale
     print(f"steps {steps}")
     print(f"dt {dt:.6e}")
     print(f"wave_speed {wave_speed:.6e}")
     print(f"relative change of the integral of h {relative_change:.3e}")
-    print(f"integral of hu over the integral of h times the wave speed {relative_hu:.3e}")
-    print(f"integral of hv over the integral of h times the wave speed {relative_hv:.3e}")
-    print(
-        f"largest deviation of h from its mirror in x, in y and its transpose "
-        f"over the largest |h - 1000| {symmetry_deviation(h, args.degree):.3e}"
-    )
+    print(f"integral of hu / (integral of h * wave speed) {scaled_hu:.3e}")
+    print(f"integral of hv / (integral of h * wave speed) {scaled_hv:.3e}")
+    print(f"largest asymmetry of a modal coefficient of h {symmetry_deviation(h, args.degree):.3e}")
     print(f"min h at the quadrature points {np.min(quadrature_h):.9e}")
     print(f"max h at the quadrature points {np.max(quadrature_h):.9e}")
     return 0
