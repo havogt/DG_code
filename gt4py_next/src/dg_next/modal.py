@@ -5,18 +5,25 @@ from dg_next.dimensions import EX, EY, Mode
 from dg_next.reference_element import normalized_legendre
 
 
-def interpolate(function, degree: int, cells: tuple[int, int], cell_size: tuple[float, float]):
+def interpolate(
+    function,
+    degree: int,
+    cells: tuple[int, int],
+    cell_size: tuple[float, float],
+    origin: tuple[float, float] = (0.0, 0.0),
+):
     """
     Modal coefficients of the polynomials that interpolate `function(x, y)`.
 
     Each element has (degree + 1)^2 equally spaced interpolation points, including its edges.
+    `origin` is the coordinate of the lower left corner of element (0, 0).
     """
     nx, ny = cells
     hx, hy = cell_size
     n = degree + 1
     points = np.linspace(-1.0, 1.0, n)
-    x = hx * (np.arange(nx)[:, None] + (points + 1.0) / 2.0)
-    y = hy * (np.arange(ny)[:, None] + (points + 1.0) / 2.0)
+    x = origin[0] + hx * (np.arange(nx)[:, None] + (points + 1.0) / 2.0)
+    y = origin[1] + hy * (np.arange(ny)[:, None] + (points + 1.0) / 2.0)
     # element in x, point in xi, element in y, point in eta
     values = function(x[:, :, None, None], y[None, None, :, :])
 

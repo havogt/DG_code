@@ -30,3 +30,19 @@ the L2 error with the results in `../gt4py/linear_advection/convergence_data`. I
 uv run python convergence.py 1 2 20 40
 uv run python convergence.py 1 2 20 40 --backend dace
 ```
+
+## Shallow water on the sphere
+
+`sphere.py {steady_zonal_flow,rossby_haurwitz_wave} DEGREE NLON NLAT --dt SECONDS --days DAYS
+[--backend {embedded,dace}] [--output FILE.npz]` integrates Williamson et al. (1992) test case 2
+(a steady zonal flow) or 6 (a Rossby-Haurwitz wave of number 4) with RK4 on `NLON x NLAT` elements of
+the given degree. The number of steps is `ceil(T / dt)` and `dt` is reduced to fit. Every eighth of
+the run it reports the time, the change of the total mass and energy, and the extrema of h, and it
+stops if h is not finite. At the end it prints the relative L2 error of h against the exact steady
+solution (for the steady zonal flow only) and the seconds per step. `--output` writes the modal
+state, the degree, and the times in hours, mass and energy of the report lines.
+
+```
+uv run python sphere.py steady_zonal_flow 4 32 16 --dt 300 --days 5
+uv run python sphere.py rossby_haurwitz_wave 4 32 16 --dt 300 --days 10 --output wave.npz
+```
