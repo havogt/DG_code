@@ -7,6 +7,7 @@ from numpy.polynomial import legendre
 from dg_next.dimensions import (
     F2M,
     M2F,
+    M2M,
     M2Q,
     Q2M,
     F2MDim,
@@ -93,5 +94,5 @@ def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
             offset.source,
             np.tile(np.arange(size[offset.source], dtype=np.int32), (size[offset.target[0]], 1)),
         )
-        for offset in (Q2M, F2M, M2Q, M2F)
+        for offset in (Q2M, F2M, M2Q, M2F, M2M)
     }
