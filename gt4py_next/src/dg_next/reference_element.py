@@ -25,7 +25,8 @@ class ReferenceElement(NamedTuple):
     Orthonormal tensor-product Legendre basis on [-1, 1]^2, tabulated at Gauss-Legendre points.
 
     Mode m * (degree + 1) + n is of degree m in xi and n in eta; quadrature points are numbered
-    the same way. A face has degree + 1 points. The `_T` tables are the transposed face tables.
+    the same way. A face has degree + 1 points. The `_T` tables are transposed, with rows modes
+    and columns points: `phi_T` is the transposed `phi`, the others the face tables.
     """
 
     phi: gtx.Field[[QuadPoint, Q2MDim], gtx.float64]
@@ -37,6 +38,7 @@ class ReferenceElement(NamedTuple):
     face_weight: gtx.Field[[FacePoint], gtx.float64]
     dphi_dxi: gtx.Field[[Mode, M2QDim], gtx.float64]
     dphi_deta: gtx.Field[[Mode, M2QDim], gtx.float64]
+    phi_T: gtx.Field[[Mode, M2QDim], gtx.float64]
     phi_west_T: gtx.Field[[Mode, M2FDim], gtx.float64]
     phi_east_T: gtx.Field[[Mode, M2FDim], gtx.float64]
     phi_south_T: gtx.Field[[Mode, M2FDim], gtx.float64]
@@ -78,6 +80,7 @@ def reference_element(degree: int) -> ReferenceElement:
         face_weight=gtx.as_field((FacePoint,), weights),
         dphi_dxi=gtx.as_field((Mode, M2QDim), dphi_dxi),
         dphi_deta=gtx.as_field((Mode, M2QDim), dphi_deta),
+        phi_T=gtx.as_field((Mode, M2QDim), phi),
         phi_west_T=gtx.as_field((Mode, M2FDim), phi_west),
         phi_east_T=gtx.as_field((Mode, M2FDim), phi_east),
         phi_south_T=gtx.as_field((Mode, M2FDim), phi_south),
