@@ -4,13 +4,13 @@ from gt4py.next import neighbor_sum
 from dg_next.dimensions import (
     EX,
     EY,
+    EZ,
     F2M,
     M2F,
     M2Q,
     Q2M,
     F2MDim,
     FacePoint,
-    K,
     M2FDim,
     M2QDim,
     Mode,
@@ -19,9 +19,9 @@ from dg_next.dimensions import (
 )
 from dg_next.reference_element import ReferenceElement
 
-ModalField = gtx.Field[[EX, EY, Mode, K], gtx.float64]
-QuadField = gtx.Field[[EX, EY, QuadPoint, K], gtx.float64]
-FaceField = gtx.Field[[EX, EY, FacePoint, K], gtx.float64]
+ModalField = gtx.Field[[EX, EY, EZ, Mode], gtx.float64]
+QuadField = gtx.Field[[EX, EY, EZ, QuadPoint], gtx.float64]
+FaceField = gtx.Field[[EX, EY, EZ, FacePoint], gtx.float64]
 
 
 @gtx.field_operator

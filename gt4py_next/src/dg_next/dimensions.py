@@ -2,7 +2,8 @@ import gt4py.next as gtx
 
 EX = gtx.Dimension("EX")
 EY = gtx.Dimension("EY")
-K = gtx.Dimension("K", kind=gtx.DimensionKind.VERTICAL)
+# Dimensions are stored in the order of their names: EZ must sort before FacePoint, Mode, QuadPoint.
+EZ = gtx.Dimension("EZ")
 Mode = gtx.Dimension("Mode")
 QuadPoint = gtx.Dimension("QuadPoint")
 FacePoint = gtx.Dimension("FacePoint")

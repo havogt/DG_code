@@ -4,7 +4,7 @@ import pytest
 from levels import LEVELS
 from numpy.polynomial.legendre import leggauss, legvander
 
-from dg_next.dimensions import EX, EY, K, Mode
+from dg_next.dimensions import EX, EY, EZ, Mode
 from dg_next.planar_cases import cosine_bell, vortex
 from dg_next.reference_element import reference_element
 from dg_next.shallow_water import max_wave_speed
@@ -84,14 +84,14 @@ def test_vortex_is_periodic():
 def test_max_wave_speed(degree):
     n = degree + 1
     rng = np.random.default_rng(degree)
-    coefficients = 0.1 * rng.normal(size=(3, 2, 3, n, n, LEVELS))
-    coefficients[..., 0, 0, :] += 2.0 * np.array([5.0, 15.0, -20.0])[:, None, None, None]
+    coefficients = 0.1 * rng.normal(size=(3, 2, 3, LEVELS, n, n))
+    coefficients[..., 0, 0] += 2.0 * np.array([5.0, 15.0, -20.0])[:, None, None, None]
     points, _ = leggauss(n)
     values = legvander(points, degree) * np.sqrt(np.arange(n) + 0.5)
-    h, hu, hv = np.einsum("cxymnk,am,bn->cxyabk", coefficients, values, values)
+    h, hu, hv = np.einsum("cxykmn,am,bn->cxykab", coefficients, values, values)
     expected = np.max(np.sqrt(GRAVITY * h) + np.sqrt((hu / h) ** 2 + (hv / h) ** 2))
 
-    domain = {EX: (0, 2), EY: (0, 3), Mode: (0, n**2), K: (0, LEVELS)}
-    fields = tuple(gtx.as_field(domain, c.reshape(2, 3, n**2, LEVELS)) for c in coefficients)
+    domain = {EX: (0, 2), EY: (0, 3), EZ: (0, LEVELS), Mode: (0, n**2)}
+    fields = tuple(gtx.as_field(domain, c.reshape(2, 3, LEVELS, n**2)) for c in coefficients)
     actual = max_wave_speed(fields, reference_element(degree), GRAVITY)
     np.testing.assert_allclose(actual, expected, rtol=1e-13)

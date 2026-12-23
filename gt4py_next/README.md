@@ -3,7 +3,7 @@
 Modal discontinuous Galerkin solver for linear advection and the shallow water equations on a periodic rectangle, written in
 [`gt4py.next`](https://github.com/GridTools/gt4py). An element of degree `p` holds the `(p+1)^2` coefficients of an orthonormal
 Legendre basis. Fluxes at the faces are Rusanov fluxes, time stepping is explicit Runge-Kutta of order 1 to 4.
-Fields have a vertical dimension `K` of independent levels, each a copy of the 2D problem with its own state; the scripts use one level.
+Fields have a vertical dimension `EZ` of independent levels, each a copy of the 2D problem with its own state; the scripts use one level.
 
 ## Install
 

@@ -1,7 +1,7 @@
 import gt4py.next as gtx
 import numpy as np
 
-from dg_next.dimensions import EX, EY, K, Mode
+from dg_next.dimensions import EX, EY, EZ, Mode
 from dg_next.reference_element import normalized_legendre
 
 
@@ -31,8 +31,8 @@ def interpolate(
     to_modal = np.linalg.inv(normalized_legendre(points, degree).T)
     coefficients = np.einsum("mp,xpyq,nq->xymn", to_modal, values, to_modal)
     return gtx.as_field(
-        {EX: (0, nx), EY: (0, ny), Mode: (0, n**2), K: (0, 1)},
-        coefficients.reshape(nx, ny, n**2, 1),
+        {EX: (0, nx), EY: (0, ny), EZ: (0, 1), Mode: (0, n**2)},
+        coefficients.reshape(nx, ny, 1, n**2),
         allocator=allocator,
     )
 
@@ -46,4 +46,4 @@ def l2_norm(u: gtx.Field, cell_size: tuple[float, float]) -> float:
 def integral(u: gtx.Field, cell_size: tuple[float, float]) -> float:
     """Return the integral of a modal field, over all levels; mode 0 is twice the element mean."""
     hx, hy = cell_size
-    return float(np.sum(u.asnumpy()[:, :, 0]) * hx * hy / 2.0)
+    return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)

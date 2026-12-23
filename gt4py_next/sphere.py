@@ -61,7 +61,7 @@ def diagnostics(state, element: ReferenceElement, geometry: SphericalGeometry):
     (mass, energy, min h, max h) of level 0, where mass is the sum of w cos(theta) h and energy
     the sum of w cos(theta) ((hu^2 + hv^2) / h + g h^2) / 2 over the Gauss points of all elements.
     """
-    h, hu, hv = (component.asnumpy()[..., 0] for component in state)
+    h, hu, hv = (component.asnumpy()[:, :, 0] for component in state)
     phi = element.phi.asnumpy()
     weight = geometry.cos_quad.asnumpy() * element.quad_weight.asnumpy()
     h_q = np.einsum("xym,qm->xyq", h, phi)
@@ -88,7 +88,7 @@ def relative_l2_error(h, case, degree, nlon, nlat):
     longitude = 2.0 * np.pi / nlon * (np.arange(nlon)[:, None] + (xi[None, :] + 1.0) / 2.0)
     latitude = np.pi / nlat * (np.arange(nlat)[:, None] + (eta[None, :] + 1.0) / 2.0) - np.pi / 2
     h_exact = case(longitude[:, None, :], latitude[None, :, :])[0]
-    h_quadrature = np.einsum("xym,mp->xyp", h.asnumpy()[..., 0], phi)
+    h_quadrature = np.einsum("xym,mp->xyp", h.asnumpy()[:, :, 0], phi)
     weighted = weight * np.cos(latitude)
     difference = h_quadrature - h_exact
     return float(
@@ -175,7 +175,7 @@ def main():
     if args.output:
         np.savez(
             args.output,
-            state=np.stack([component.asnumpy()[..., 0] for component in state]),
+            state=np.stack([component.asnumpy()[:, :, 0] for component in state]),
             degree=args.degree,
             times=[entry[0] for entry in series],
             mass=[entry[1] for entry in series],

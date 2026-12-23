@@ -9,7 +9,7 @@ from dg_next.modal import integral, interpolate, l2_norm
 
 def with_doubled_level(u):
     """The one level of `u`, and twice its values on a second one."""
-    values = np.multiply.outer(u.asnumpy()[..., 0], [1.0, 2.0])
+    values = u.asnumpy() * np.array([1.0, 2.0])[:, None]
     return gtx.as_field(u.domain.dims, values)
 
 
@@ -25,7 +25,7 @@ def interpolated_polynomial(degree):
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
 def test_interpolate(degree):
-    actual = interpolated_polynomial(degree).asnumpy()[..., 0]
+    actual = interpolated_polynomial(degree).asnumpy()[:, :, 0]
     expected, _ = polynomial_fields(degree)
     relative_error = np.max(np.abs(actual - expected)) / np.max(np.abs(expected))
     assert relative_error < 1e-12
@@ -40,7 +40,7 @@ def test_interpolation_points(degree, origin):
     n = degree + 1
     points = np.linspace(-1, 1, n)
     normalization = np.sqrt(np.outer(2 * np.arange(n) + 1, 2 * np.arange(n) + 1)) / 2
-    u = interpolate(function, degree, (NX, NY), CELL_SIZE, origin).asnumpy()[..., 0]
+    u = interpolate(function, degree, (NX, NY), CELL_SIZE, origin).asnumpy()[:, :, 0]
     for ix in range(NX):
         for iy in range(NY):
             x = origin[0] + (ix + 0.5 + points / 2) * CELL_SIZE[0]
