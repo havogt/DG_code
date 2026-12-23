@@ -7,7 +7,7 @@ import numpy as np
 from gt4py.next.program_processors.runners.dace import run_dace_cpu
 
 from dg_next.halo import with_periodic_halo
-from dg_next.modal import interpolate, l2_norm
+from dg_next.modal import integral, interpolate, l2_norm
 from dg_next.planar_cases import height_bump, vortex
 from dg_next.reference_element import element_connectivities, reference_element
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
@@ -51,12 +51,6 @@ def interpolate_state(function, degree, cells, cell_size):
         interpolate(lambda x, y, c=component: function(x, y)[c], degree, cells, cell_size)
         for component in range(3)
     )
-
-
-def integral(u, cell_size):
-    """Integral of a modal field; mode 0 is 2 times the element mean."""
-    hx, hy = cell_size
-    return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)
 
 
 def symmetry_deviation(u, degree):

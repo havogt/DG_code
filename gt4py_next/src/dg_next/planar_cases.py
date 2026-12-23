@@ -1,6 +1,21 @@
 import numpy as np
 
 
+def sine(x, y):
+    """sin(2 pi x) sin(2 pi y)"""
+    return np.sin(2.0 * np.pi * x) * np.sin(2.0 * np.pi * y)
+
+
+def cosine_bell(x, y):
+    """
+    (1 + cos(pi r / R)) / 2 for r < R = 0.1 and 0 elsewhere, where r is the distance to the
+    middle of the unit square. Its second derivative jumps at r = R.
+    """
+    radius = 0.1
+    r = np.sqrt((x - 0.5) ** 2 + (y - 0.5) ** 2)
+    return np.where(r < radius, 0.5 * (1.0 + np.cos(np.pi * r / radius)), 0.0)
+
+
 def vortex(x, y, t, gravity):
     """
     Vortex in cyclostrophic balance, g dh/dr = v_theta^2 / r with

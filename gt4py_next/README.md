@@ -31,6 +31,13 @@ uv run python convergence.py 1 2 20 40
 uv run python convergence.py 1 2 20 40 --backend dace
 ```
 
+`--initial cosine_bell` advects a cosine bell of radius 0.1 instead, without a comparison. It has only one continuous derivative, so
+the error does not fall with order `p+1`.
+
+```
+uv run python convergence.py 3 4 20 40 80 --initial cosine_bell --backend dace
+```
+
 ## Shallow water
 
 `shallow_water.py vortex DEGREE ORDER CELLS...` carries a balanced vortex, an exact solution, through the periodic unit square and prints the

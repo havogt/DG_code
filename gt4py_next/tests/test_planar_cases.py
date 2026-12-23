@@ -4,7 +4,7 @@ import pytest
 from numpy.polynomial.legendre import leggauss, legvander
 
 from dg_next.dimensions import EX, EY, Mode
-from dg_next.planar_cases import vortex
+from dg_next.planar_cases import cosine_bell, vortex
 from dg_next.reference_element import reference_element
 from dg_next.shallow_water import max_wave_speed
 
@@ -29,6 +29,16 @@ def fluxes(q):
         np.stack([hu, hu * u + pressure, hv * u]),
         np.stack([hv, hu * v, hv * v + pressure]),
     )
+
+
+def test_cosine_bell():
+    x, y = np.random.default_rng(3).uniform(0.35, 0.65, (2, POINTS))
+    r = np.hypot(x - 0.5, y - 0.5)
+    inside = r < 0.1
+    assert 0 < np.count_nonzero(inside) < POINTS
+    expected = np.zeros(POINTS)
+    expected[inside] = np.cos(5.0 * np.pi * r[inside]) ** 2
+    np.testing.assert_allclose(cosine_bell(x, y), expected, rtol=0, atol=1e-14)
 
 
 def test_vortex_satisfies_the_shallow_water_equations():

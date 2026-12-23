@@ -39,3 +39,9 @@ def l2_norm(u: gtx.Field, cell_size: tuple[float, float]) -> float:
     """Return the exact L2 norm of a modal field on a uniform rectangle."""
     hx, hy = cell_size
     return np.sqrt(hx * hy / 4.0 * np.sum(u.asnumpy() ** 2))
+
+
+def integral(u: gtx.Field, cell_size: tuple[float, float]) -> float:
+    """Return the integral of a modal field on a uniform rectangle; mode 0 is twice the mean."""
+    hx, hy = cell_size
+    return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)

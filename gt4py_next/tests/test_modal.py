@@ -3,7 +3,7 @@ import pytest
 from numpy.polynomial.legendre import leggrid2d
 from polynomials import CELL_SIZE, NX, NY, polynomial_fields, polynomial_terms
 
-from dg_next.modal import interpolate, l2_norm
+from dg_next.modal import integral, interpolate, l2_norm
 
 
 def interpolated_polynomial(degree):
@@ -54,3 +54,15 @@ def test_l2_norm(degree):
             )
     actual = l2_norm(interpolated_polynomial(degree), CELL_SIZE)
     np.testing.assert_allclose(actual, np.sqrt(expected), rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("degree", [1, 2, 3])
+def test_integral(degree):
+    expected = 0.0
+    for f, g in polynomial_terms(degree):
+        integral_x, integral_y = f.integ(), g.integ()
+        expected += (integral_x(NX * CELL_SIZE[0]) - integral_x(0.0)) * (
+            integral_y(NY * CELL_SIZE[1]) - integral_y(0.0)
+        )
+    actual = integral(interpolated_polynomial(degree), CELL_SIZE)
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
