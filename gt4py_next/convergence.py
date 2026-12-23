@@ -19,7 +19,7 @@ INITIAL = {"sine": sine, "cosine_bell": cosine_bell}
 
 
 def advect_one_period(function, degree, order, cells, backend):
-    """L2 norm of the change of the modal coefficients, change of the mean, and number of steps."""
+    """L2 norm and mean of the change after one period on the unit square, and number of steps."""
     h = 1.0 / cells
     dt = COURANT * h / (degree + 1)
     steps = round(1.0 / dt)

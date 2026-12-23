@@ -42,6 +42,6 @@ def l2_norm(u: gtx.Field, cell_size: tuple[float, float]) -> float:
 
 
 def integral(u: gtx.Field, cell_size: tuple[float, float]) -> float:
-    """Return the integral of a modal field on a uniform rectangle; mode 0 is twice the mean."""
+    """Return the integral of a modal field over all elements; mode 0 is twice the element mean."""
     hx, hy = cell_size
     return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)

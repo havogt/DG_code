@@ -31,8 +31,8 @@ uv run python convergence.py 1 2 20 40
 uv run python convergence.py 1 2 20 40 --backend dace
 ```
 
-`--initial cosine_bell` advects a cosine bell of radius 0.1 instead, without a comparison. It has only one continuous derivative, so
-the error does not fall with order `p+1`.
+`--initial cosine_bell` advects a cosine bell of radius 0.1 instead, without a comparison. Its second
+derivative jumps, so the order of convergence stays below `p+1` for `p >= 2`.
 
 ```
 uv run python convergence.py 3 4 20 40 80 --initial cosine_bell --backend dace
