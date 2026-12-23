@@ -12,8 +12,7 @@ With [uv](https://docs.astral.sh/uv/), from this directory:
 uv sync
 ```
 
-To run on GPU, install gt4py with CUDA support instead: `uv sync --extra cuda13` (or `cuda12`).
-The two extras conflict, so pass only one.
+To run on a GPU with CUDA 13 (or 12), install with `uv sync --extra cuda13` (or `cuda12`) and pass `--backend dace_gpu` to the scripts.
 
 ## Tests
 

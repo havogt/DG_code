@@ -1,6 +1,7 @@
 import gt4py.next as gtx
 import numpy as np
 import pytest
+from backends import on_all_backends
 
 from dg_next.dimensions import Mode
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
@@ -24,10 +25,15 @@ def test_order(order):
     assert observed_order == pytest.approx(order, abs=0.1)
 
 
-def test_tuple_state():
+@on_all_backends
+def test_tuple_state(backend):
     """z' = i z for z = x + i y; one step multiplies z by the Taylor polynomial of exp(i dt)."""
     dt = 0.5
-    x, y = (gtx.as_field((Mode,), np.array(values)) for values in ([1.0, 0.0], [0.0, 1.0]))
-    x, y = runge_kutta_step((x, y), dt, RUNGE_KUTTA[4], lambda u: (-u[1], u[0]))
+    initial = tuple(
+        gtx.as_field((Mode,), np.array(values), allocator=backend)
+        for values in ([1.0, 0.0], [0.0, 1.0])
+    )
+    x, y = runge_kutta_step(initial, dt, RUNGE_KUTTA[4], lambda u: (-u[1], u[0]))
     factor = 1 + 1j * dt - dt**2 / 2 - 1j * dt**3 / 6 + dt**4 / 24
     np.testing.assert_allclose(x.asnumpy() + 1j * y.asnumpy(), factor * np.array([1, 1j]))
+    assert type(x.ndarray) is type(y.ndarray) is type(initial[0].ndarray)
