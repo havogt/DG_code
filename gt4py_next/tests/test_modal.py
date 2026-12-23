@@ -1,9 +1,16 @@
+import gt4py.next as gtx
 import numpy as np
 import pytest
 from numpy.polynomial.legendre import leggrid2d
 from polynomials import CELL_SIZE, NX, NY, polynomial_fields, polynomial_terms
 
 from dg_next.modal import integral, interpolate, l2_norm
+
+
+def with_doubled_level(u):
+    """The one level of `u`, and twice its values on a second one."""
+    values = np.multiply.outer(u.asnumpy()[..., 0], [1.0, 2.0])
+    return gtx.as_field(u.domain.dims, values)
 
 
 def interpolated_polynomial(degree):
@@ -18,7 +25,7 @@ def interpolated_polynomial(degree):
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
 def test_interpolate(degree):
-    actual = interpolated_polynomial(degree).asnumpy()
+    actual = interpolated_polynomial(degree).asnumpy()[..., 0]
     expected, _ = polynomial_fields(degree)
     relative_error = np.max(np.abs(actual - expected)) / np.max(np.abs(expected))
     assert relative_error < 1e-12
@@ -52,8 +59,8 @@ def test_l2_norm(degree):
             expected += (integral_x(NX * CELL_SIZE[0]) - integral_x(0.0)) * (
                 integral_y(NY * CELL_SIZE[1]) - integral_y(0.0)
             )
-    actual = l2_norm(interpolated_polynomial(degree), CELL_SIZE)
-    np.testing.assert_allclose(actual, np.sqrt(expected), rtol=1e-12, atol=0)
+    actual = l2_norm(with_doubled_level(interpolated_polynomial(degree)), CELL_SIZE)
+    np.testing.assert_allclose(actual, np.sqrt((1 + 4) * expected), rtol=1e-12, atol=0)
 
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
@@ -64,5 +71,5 @@ def test_integral(degree):
         expected += (integral_x(NX * CELL_SIZE[0]) - integral_x(0.0)) * (
             integral_y(NY * CELL_SIZE[1]) - integral_y(0.0)
         )
-    actual = integral(interpolated_polynomial(degree), CELL_SIZE)
-    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=0)
+    actual = integral(with_doubled_level(interpolated_polynomial(degree)), CELL_SIZE)
+    np.testing.assert_allclose(actual, (1 + 2) * expected, rtol=1e-12, atol=0)

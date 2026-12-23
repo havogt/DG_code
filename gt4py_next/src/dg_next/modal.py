@@ -1,7 +1,7 @@
 import gt4py.next as gtx
 import numpy as np
 
-from dg_next.dimensions import EX, EY, Mode
+from dg_next.dimensions import EX, EY, K, Mode
 from dg_next.reference_element import normalized_legendre
 
 
@@ -14,7 +14,7 @@ def interpolate(
     allocator=None,
 ):
     """
-    Modal coefficients of the polynomials that interpolate `function(x, y)`.
+    Modal coefficients of the polynomials that interpolate `function(x, y)`, on one level.
 
     Each element has (degree + 1)^2 equally spaced interpolation points, including its edges.
     `origin` is the coordinate of the lower left corner of element (0, 0).
@@ -31,19 +31,19 @@ def interpolate(
     to_modal = np.linalg.inv(normalized_legendre(points, degree).T)
     coefficients = np.einsum("mp,xpyq,nq->xymn", to_modal, values, to_modal)
     return gtx.as_field(
-        {EX: (0, nx), EY: (0, ny), Mode: (0, n**2)},
-        coefficients.reshape(nx, ny, n**2),
+        {EX: (0, nx), EY: (0, ny), Mode: (0, n**2), K: (0, 1)},
+        coefficients.reshape(nx, ny, n**2, 1),
         allocator=allocator,
     )
 
 
 def l2_norm(u: gtx.Field, cell_size: tuple[float, float]) -> float:
-    """Return the exact L2 norm of a modal field on a uniform rectangle."""
+    """Return the exact L2 norm, over all levels, of a modal field on a uniform rectangle."""
     hx, hy = cell_size
     return np.sqrt(hx * hy / 4.0 * np.sum(u.asnumpy() ** 2))
 
 
 def integral(u: gtx.Field, cell_size: tuple[float, float]) -> float:
-    """Return the integral of a modal field over all elements; mode 0 is twice the element mean."""
+    """Return the integral of a modal field, over all levels; mode 0 is twice the element mean."""
     hx, hy = cell_size
-    return float(np.sum(u.asnumpy()[..., 0]) * hx * hy / 2.0)
+    return float(np.sum(u.asnumpy()[:, :, 0]) * hx * hy / 2.0)

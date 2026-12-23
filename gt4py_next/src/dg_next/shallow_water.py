@@ -154,5 +154,8 @@ def right_hand_side(
 
 def max_wave_speed(state: ModalState, element: ReferenceElement, gravity: float) -> float:
     """max over the quadrature points of sqrt(gravity h) + hypot(hu, hv) / h."""
-    h, hu, hv = (component.asnumpy() @ element.phi.asnumpy().T for component in state)
+    h, hu, hv = (
+        np.einsum("xymk,qm->xyqk", component.asnumpy(), element.phi.asnumpy())
+        for component in state
+    )
     return float(np.max(np.sqrt(gravity * h) + np.hypot(hu, hv) / h))

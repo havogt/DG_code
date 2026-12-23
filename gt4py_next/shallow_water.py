@@ -66,7 +66,7 @@ def symmetry_deviation(u, degree):
     factors (-1)^m and (-1)^n.
     """
     n_mode = degree + 1
-    coefficients = u.asnumpy().reshape(*u.asnumpy().shape[:2], n_mode, n_mode)
+    coefficients = u.asnumpy()[..., 0].reshape(*u.asnumpy().shape[:2], n_mode, n_mode)
     sign = (-1.0) ** np.arange(n_mode)
     mirror_x = coefficients[::-1, :] * sign[:, None]
     mirror_y = coefficients[:, ::-1] * sign
@@ -148,7 +148,7 @@ def run_bump(args):
     initial_integral = integral(initial[0], cell_size)
     final_integral = integral(h, cell_size)
     momentum_scale = final_integral * wave_speed
-    quadrature_h = h.asnumpy() @ reference_element(args.degree).phi.asnumpy().T
+    quadrature_h = h.asnumpy()[..., 0] @ reference_element(args.degree).phi.asnumpy().T
     relative_change = (final_integral - initial_integral) / initial_integral
     scaled_hu = integral(hu, cell_size) / momentum_scale
     scaled_hv = integral(hv, cell_size) / momentum_scale
