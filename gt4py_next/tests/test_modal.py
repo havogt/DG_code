@@ -40,7 +40,7 @@ def test_interpolation_points(degree, origin):
     n = degree + 1
     points = np.linspace(-1, 1, n)
     normalization = np.sqrt(np.outer(2 * np.arange(n) + 1, 2 * np.arange(n) + 1)) / 2
-    u = interpolate(function, degree, (NX, NY), CELL_SIZE, origin).asnumpy()
+    u = interpolate(function, degree, (NX, NY), CELL_SIZE, origin).asnumpy()[..., 0]
     for ix in range(NX):
         for iy in range(NY):
             x = origin[0] + (ix + 0.5 + points / 2) * CELL_SIZE[0]

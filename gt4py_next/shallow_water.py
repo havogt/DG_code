@@ -61,9 +61,9 @@ def interpolate_state(function, degree, cells, cell_size, allocator=None):
 
 def symmetry_deviation(u, degree):
     """
-    Largest difference between the modal coefficients of `u` and those of its mirror images in x
-    and y and its transpose, on a square grid. The mirror images of mode (m, n) have the
-    factors (-1)^m and (-1)^n.
+    Largest difference on level 0 between the modal coefficients of `u` and those of its mirror
+    images in x and y and its transpose, on a square grid. The mirror images of mode (m, n) have
+    the factors (-1)^m and (-1)^n.
     """
     n_mode = degree + 1
     coefficients = u.asnumpy()[..., 0].reshape(*u.asnumpy().shape[:2], n_mode, n_mode)

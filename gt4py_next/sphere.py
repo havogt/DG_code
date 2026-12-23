@@ -58,8 +58,8 @@ def initial_state(case, degree, nlon, nlat, allocator=None):
 
 def diagnostics(state, element: ReferenceElement, geometry: SphericalGeometry):
     """
-    (mass, energy, min h, max h), where mass is the sum of w cos(theta) h and energy the sum
-    of w cos(theta) ((hu^2 + hv^2) / h + g h^2) / 2 over the Gauss points of all elements.
+    (mass, energy, min h, max h) of level 0, where mass is the sum of w cos(theta) h and energy
+    the sum of w cos(theta) ((hu^2 + hv^2) / h + g h^2) / 2 over the Gauss points of all elements.
     """
     h, hu, hv = (component.asnumpy()[..., 0] for component in state)
     phi = element.phi.asnumpy()
@@ -75,8 +75,8 @@ def diagnostics(state, element: ReferenceElement, geometry: SphericalGeometry):
 
 def relative_l2_error(h, case, degree, nlon, nlat):
     """
-    sqrt(sum w cos (h - h_exact)^2 / sum w cos h_exact^2) against the exact depth of `case`,
-    with degree + 4 Gauss points per direction.
+    sqrt(sum w cos (h - h_exact)^2 / sum w cos h_exact^2) of level 0 against the exact depth of
+    `case`, with degree + 4 Gauss points per direction.
     """
     n = degree + 4
     nodes, weights_1d = legendre.leggauss(n)
