@@ -4,7 +4,7 @@ import time
 
 import gt4py.next as gtx
 import numpy as np
-from gt4py.next.program_processors.runners.dace import run_dace_cpu
+from gt4py.next.program_processors.runners.dace import run_dace_cpu, run_dace_gpu
 
 from dg_next.halo import with_periodic_halo
 from dg_next.modal import integral, interpolate, l2_norm
@@ -13,14 +13,14 @@ from dg_next.reference_element import element_connectivities, reference_element
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
 from dg_next.shallow_water import max_wave_speed, right_hand_side
 
-BACKENDS = {"embedded": None, "dace": run_dace_cpu}
+BACKENDS = {"embedded": None, "dace": run_dace_cpu, "dace_gpu": run_dace_gpu}
 SECONDS_PER_DAY = 86400.0
 
 
 def integrate(state, degree, cell_size, gravity, end_time, courant, order, backend):
     """Advance `state` to `end_time`; returns the state, the steps, dt and the wave speed."""
-    element = reference_element(degree)
-    connectivities = element_connectivities(degree)
+    element = reference_element(degree, allocator=backend)
+    connectivities = element_connectivities(degree, allocator=backend)
     operator = right_hand_side.with_backend(backend)
     wave_speed = max_wave_speed(state, element, gravity)
     dt = courant * min(cell_size) / ((degree + 1) * wave_speed)
@@ -28,9 +28,9 @@ def integrate(state, degree, cell_size, gravity, end_time, courant, order, backe
     dt = end_time / steps
 
     def tendency(state):
-        du_dt = tuple(gtx.zeros(component.domain) for component in state)
+        du_dt = tuple(gtx.zeros(component.domain, allocator=backend) for component in state)
         operator(
-            tuple(with_periodic_halo(component) for component in state),
+            tuple(with_periodic_halo(component, allocator=backend) for component in state),
             element,
             gravity,
             wave_speed,
@@ -45,10 +45,16 @@ def integrate(state, degree, cell_size, gravity, end_time, courant, order, backe
     return state, steps, dt, wave_speed
 
 
-def interpolate_state(function, degree, cells, cell_size):
+def interpolate_state(function, degree, cells, cell_size, allocator=None):
     """Modal coefficients of each component of the tuple `function(x, y)`."""
     return tuple(
-        interpolate(lambda x, y, c=component: function(x, y)[c], degree, cells, cell_size)
+        interpolate(
+            lambda x, y, c=component: function(x, y)[c],
+            degree,
+            cells,
+            cell_size,
+            allocator=allocator,
+        )
         for component in range(3)
     )
 
@@ -73,13 +79,21 @@ def vortex_errors(degree, order, cells, end_time, courant, backend):
     gravity = 1.0
     cell_size = (1.0 / cells, 1.0 / cells)
     initial = interpolate_state(
-        lambda x, y: vortex(x, y, 0.0, gravity), degree, (cells, cells), cell_size
+        lambda x, y: vortex(x, y, 0.0, gravity),
+        degree,
+        (cells, cells),
+        cell_size,
+        allocator=backend,
     )
     state, steps, _, _ = integrate(
         initial, degree, cell_size, gravity, end_time, courant, order, backend
     )
     exact = interpolate_state(
-        lambda x, y: vortex(x, y, end_time, gravity), degree, (cells, cells), cell_size
+        lambda x, y: vortex(x, y, end_time, gravity),
+        degree,
+        (cells, cells),
+        cell_size,
+        allocator=backend,
     )
     return [l2_norm(u - e, cell_size) for u, e in zip(state, exact, strict=True)], steps
 
@@ -116,7 +130,9 @@ def run_bump(args):
     side = 1e7
     cells = args.cells
     cell_size = (side / cells, side / cells)
-    initial = interpolate_state(height_bump, args.degree, (cells, cells), cell_size)
+    initial = interpolate_state(
+        height_bump, args.degree, (cells, cells), cell_size, allocator=BACKENDS[args.backend]
+    )
     end_time = args.days * SECONDS_PER_DAY
     state, steps, dt, wave_speed = integrate(
         initial,

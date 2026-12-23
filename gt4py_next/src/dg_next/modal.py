@@ -11,6 +11,7 @@ def interpolate(
     cells: tuple[int, int],
     cell_size: tuple[float, float],
     origin: tuple[float, float] = (0.0, 0.0),
+    allocator=None,
 ):
     """
     Modal coefficients of the polynomials that interpolate `function(x, y)`.
@@ -32,6 +33,7 @@ def interpolate(
     return gtx.as_field(
         {EX: (0, nx), EY: (0, ny), Mode: (0, n**2)},
         coefficients.reshape(nx, ny, n**2),
+        allocator=allocator,
     )
 
 

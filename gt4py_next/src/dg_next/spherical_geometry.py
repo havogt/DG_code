@@ -25,7 +25,7 @@ class SphericalGeometry(NamedTuple):
     inverse_mass: gtx.Field[[EY, Mode, M2MDim], gtx.float64]
 
 
-def spherical_geometry(degree: int, rows: int) -> SphericalGeometry:
+def spherical_geometry(degree: int, rows: int, allocator=None) -> SphericalGeometry:
     """Tabulate the geometry of the latitude bands for elements of the given degree."""
     element = reference_element(degree)
     n = degree + 1
@@ -48,11 +48,10 @@ def spherical_geometry(degree: int, rows: int) -> SphericalGeometry:
         [np.linalg.inv(phi.T @ (phi * (weight * cos_theta[j])[:, None])) for j in range(rows)]
     )
 
+    as_field = gtx.as_field.partial(allocator=allocator)
     return SphericalGeometry(
-        cos_quad=gtx.as_field({EY: (0, rows), QuadPoint: (0, n**2)}, cos_theta),
-        sin_quad=gtx.as_field({EY: (0, rows), QuadPoint: (0, n**2)}, np.sin(theta)),
-        cos_north=gtx.as_field({EY: (-1, rows)}, cos_north),
-        inverse_mass=gtx.as_field(
-            {EY: (0, rows), Mode: (0, n**2), M2MDim: (0, n**2)}, inverse_mass
-        ),
+        cos_quad=as_field({EY: (0, rows), QuadPoint: (0, n**2)}, cos_theta),
+        sin_quad=as_field({EY: (0, rows), QuadPoint: (0, n**2)}, np.sin(theta)),
+        cos_north=as_field({EY: (-1, rows)}, cos_north),
+        inverse_mass=as_field({EY: (0, rows), Mode: (0, n**2), M2MDim: (0, n**2)}, inverse_mass),
     )

@@ -12,6 +12,9 @@ With [uv](https://docs.astral.sh/uv/), from this directory:
 uv sync
 ```
 
+To run on GPU, install gt4py with CUDA support instead: `uv sync --extra cuda13` (or `cuda12`).
+The two extras conflict, so pass only one.
+
 ## Tests
 
 ```
@@ -20,6 +23,11 @@ uv run pytest
 ```
 
 The first command takes seconds. The second one also compiles the operators with dace, which takes a few minutes.
+The tests that need a GPU are marked `gpu` and are skipped where cupy finds no device:
+
+```
+uv run pytest -m gpu
+```
 
 ## Convergence
 

@@ -52,7 +52,7 @@ def normalized_legendre(points, degree: int, derivative: int = 0) -> np.ndarray:
     return legendre.legval(points, coefficients)
 
 
-def reference_element(degree: int) -> ReferenceElement:
+def reference_element(degree: int, allocator=None) -> ReferenceElement:
     """Tabulate the basis of the given degree in each direction."""
     n = degree + 1
     points, weights = legendre.leggauss(n)
@@ -70,25 +70,26 @@ def reference_element(degree: int) -> ReferenceElement:
     phi_south = np.kron(values, west)
     phi_north = np.kron(values, east)
 
+    as_field = gtx.as_field.partial(allocator=allocator)
     return ReferenceElement(
-        phi=gtx.as_field((QuadPoint, Q2MDim), phi.T),
-        phi_west=gtx.as_field((FacePoint, F2MDim), phi_west.T),
-        phi_east=gtx.as_field((FacePoint, F2MDim), phi_east.T),
-        phi_south=gtx.as_field((FacePoint, F2MDim), phi_south.T),
-        phi_north=gtx.as_field((FacePoint, F2MDim), phi_north.T),
-        quad_weight=gtx.as_field((QuadPoint,), np.kron(weights, weights)),
-        face_weight=gtx.as_field((FacePoint,), weights),
-        dphi_dxi=gtx.as_field((Mode, M2QDim), dphi_dxi),
-        dphi_deta=gtx.as_field((Mode, M2QDim), dphi_deta),
-        phi_T=gtx.as_field((Mode, M2QDim), phi),
-        phi_west_T=gtx.as_field((Mode, M2FDim), phi_west),
-        phi_east_T=gtx.as_field((Mode, M2FDim), phi_east),
-        phi_south_T=gtx.as_field((Mode, M2FDim), phi_south),
-        phi_north_T=gtx.as_field((Mode, M2FDim), phi_north),
+        phi=as_field((QuadPoint, Q2MDim), phi.T),
+        phi_west=as_field((FacePoint, F2MDim), phi_west.T),
+        phi_east=as_field((FacePoint, F2MDim), phi_east.T),
+        phi_south=as_field((FacePoint, F2MDim), phi_south.T),
+        phi_north=as_field((FacePoint, F2MDim), phi_north.T),
+        quad_weight=as_field((QuadPoint,), np.kron(weights, weights)),
+        face_weight=as_field((FacePoint,), weights),
+        dphi_dxi=as_field((Mode, M2QDim), dphi_dxi),
+        dphi_deta=as_field((Mode, M2QDim), dphi_deta),
+        phi_T=as_field((Mode, M2QDim), phi),
+        phi_west_T=as_field((Mode, M2FDim), phi_west),
+        phi_east_T=as_field((Mode, M2FDim), phi_east),
+        phi_south_T=as_field((Mode, M2FDim), phi_south),
+        phi_north_T=as_field((Mode, M2FDim), phi_north),
     )
 
 
-def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
+def element_connectivities(degree: int, allocator=None) -> dict[str, gtx.Connectivity]:
     """Offset provider: all modes of a point or mode, and all points of a mode, in one element."""
     size = {Mode: (degree + 1) ** 2, QuadPoint: (degree + 1) ** 2, FacePoint: degree + 1}
     return {
@@ -96,6 +97,7 @@ def element_connectivities(degree: int) -> dict[str, gtx.Connectivity]:
             offset.target,
             offset.source,
             np.tile(np.arange(size[offset.source], dtype=np.int32), (size[offset.target[0]], 1)),
+            allocator=allocator,
         )
         for offset in (Q2M, F2M, M2Q, M2F, M2M)
     }

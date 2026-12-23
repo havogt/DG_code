@@ -1,7 +1,7 @@
 import gt4py.next as gtx
 import numpy as np
 import pytest
-from gt4py.next.program_processors.runners.dace import run_dace_cpu
+from backends import on_all_backends
 from numpy_reference import basis
 from numpy_sphere_reference import right_hand_side as numpy_right_hand_side
 
@@ -20,29 +20,26 @@ MEAN_DEPTH = 5000.0
 MAX_VELOCITY = 40.0
 MODE0 = 2.0 * np.array([MEAN_DEPTH, MEAN_DEPTH * MAX_VELOCITY, MEAN_DEPTH * MAX_VELOCITY])
 
-on_all_backends = pytest.mark.parametrize(
-    "operator",
-    [right_hand_side, right_hand_side.with_backend(run_dace_cpu)],
-    ids=["embedded", "dace"],
-)
 
-
-def evaluate_rhs(state, operator, with_halo=with_periodic_halo):
+def evaluate_rhs(state, backend, with_halo=with_periodic_halo):
     n_mode = state.shape[-1]
     degree = round(np.sqrt(n_mode)) - 1
     domain = {EX: (0, NX), EY: (0, NY), Mode: (0, n_mode)}
-    out = tuple(gtx.zeros(domain) for _ in state)
-    operator(
-        tuple(with_halo(gtx.as_field(domain, component)) for component in state),
-        reference_element(degree),
-        spherical_geometry(degree, NY),
+    out = tuple(gtx.zeros(domain, allocator=backend) for _ in state)
+    right_hand_side.with_backend(backend)(
+        tuple(
+            with_halo(gtx.as_field(domain, component, allocator=backend), allocator=backend)
+            for component in state
+        ),
+        reference_element(degree, allocator=backend),
+        spherical_geometry(degree, NY, allocator=backend),
         EARTH_RADIUS,
         EARTH_ROTATION,
         GRAVITY,
         WAVE_SPEED,
         CELL_SIZE,
         out=out,
-        offset_provider=element_connectivities(degree),
+        offset_provider=element_connectivities(degree, allocator=backend),
     )
     return np.stack([component.asnumpy() for component in out])
 
@@ -64,9 +61,9 @@ def random_state(degree):
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
 @on_all_backends
-def test_random_state(degree, operator):
+def test_random_state(degree, backend):
     state = random_state(degree)
-    actual = evaluate_rhs(state, operator)
+    actual = evaluate_rhs(state, backend)
     expected = numpy_right_hand_side(
         state, degree, WAVE_SPEED, EARTH_RADIUS, EARTH_ROTATION, GRAVITY
     )
@@ -79,9 +76,9 @@ def test_random_state(degree, operator):
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
 @on_all_backends
-def test_mass_conservation(degree, operator):
+def test_mass_conservation(degree, backend):
     state = random_state(degree)
-    tendency = evaluate_rhs(state, operator)
+    tendency = evaluate_rhs(state, backend)
     nodes, weights_1d = np.polynomial.legendre.leggauss(degree + 1)
     xi, eta = np.meshgrid(nodes, nodes, indexing="ij")
     h_t = np.einsum("xym,mq->xyq", tendency[0], basis(xi.ravel(), eta.ravel(), degree))
@@ -93,15 +90,15 @@ def test_mass_conservation(degree, operator):
 
 @pytest.mark.parametrize("degree", [1, 2, 3])
 @on_all_backends
-def test_no_flux_through_poles(degree, operator):
-    def with_other_values_beyond_poles(u):
-        padded = with_periodic_halo(u)
+def test_no_flux_through_poles(degree, backend):
+    def with_other_values_beyond_poles(u, allocator):
+        padded = with_periodic_halo(u, allocator=allocator)
         for row in (-1, NY):
             padded[EY(row)] = 1.5 * padded[EY(row)]
         return padded
 
     state = random_state(degree)
     np.testing.assert_array_equal(
-        evaluate_rhs(state, operator, with_other_values_beyond_poles),
-        evaluate_rhs(state, operator),
+        evaluate_rhs(state, backend, with_other_values_beyond_poles),
+        evaluate_rhs(state, backend),
     )

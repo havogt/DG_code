@@ -5,7 +5,7 @@ from pathlib import Path
 
 import gt4py.next as gtx
 import numpy as np
-from gt4py.next.program_processors.runners.dace import run_dace_cpu
+from gt4py.next.program_processors.runners.dace import run_dace_cpu, run_dace_gpu
 from numpy.polynomial import legendre
 
 from dg_next.halo import with_periodic_halo
@@ -28,11 +28,11 @@ from dg_next.williamson import (
     steady_zonal_flow,
 )
 
-BACKENDS = {"embedded": None, "dace": run_dace_cpu}
+BACKENDS = {"embedded": None, "dace": run_dace_cpu, "dace_gpu": run_dace_gpu}
 CASES = {"steady_zonal_flow": steady_zonal_flow, "rossby_haurwitz_wave": rossby_haurwitz_wave}
 
 
-def initial_state(case, degree, nlon, nlat):
+def initial_state(case, degree, nlon, nlat, allocator=None):
     """
     Modal (h, hu, hv) of the initial condition on the elements in longitude and latitude,
     whose element (0, 0) starts at (0, -pi/2): the conserved variables are interpolated,
@@ -50,6 +50,7 @@ def initial_state(case, degree, nlon, nlat):
             (nlon, nlat),
             (2.0 * np.pi / nlon, np.pi / nlat),
             (0.0, -np.pi / 2),
+            allocator=allocator,
         )
 
     return tuple(interpolate_component(index) for index in range(3))
@@ -111,18 +112,19 @@ def main():
     args = parser.parse_args()
 
     case = CASES[args.case]
-    element = reference_element(args.degree)
-    connectivities = element_connectivities(args.degree)
-    geometry = spherical_geometry(args.degree, args.nlat)
+    backend = BACKENDS[args.backend]
+    element = reference_element(args.degree, allocator=backend)
+    connectivities = element_connectivities(args.degree, allocator=backend)
+    geometry = spherical_geometry(args.degree, args.nlat, allocator=backend)
     cell_size = (EARTH_RADIUS * 2.0 * np.pi / args.nlon, EARTH_RADIUS * np.pi / args.nlat)
-    operator = right_hand_side.with_backend(BACKENDS[args.backend])
-    state = initial_state(case, args.degree, args.nlon, args.nlat)
+    operator = right_hand_side.with_backend(backend)
+    state = initial_state(case, args.degree, args.nlon, args.nlat, allocator=backend)
     wave_speed = max_wave_speed(state, element, GRAVITY)
 
     def tendency(state):
-        du_dt = tuple(gtx.zeros(component.domain) for component in state)
+        du_dt = tuple(gtx.zeros(component.domain, allocator=backend) for component in state)
         operator(
-            tuple(with_periodic_halo(component) for component in state),
+            tuple(with_periodic_halo(component, allocator=backend) for component in state),
             element,
             geometry,
             EARTH_RADIUS,

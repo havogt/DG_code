@@ -4,7 +4,7 @@ from pathlib import Path
 
 import gt4py.next as gtx
 import numpy as np
-from gt4py.next.program_processors.runners.dace import run_dace_cpu
+from gt4py.next.program_processors.runners.dace import run_dace_cpu, run_dace_gpu
 
 from dg_next.advection import right_hand_side
 from dg_next.halo import with_periodic_halo
@@ -14,7 +14,7 @@ from dg_next.reference_element import element_connectivities, reference_element
 from dg_next.runge_kutta import RUNGE_KUTTA, runge_kutta_step
 
 COURANT = 0.01
-BACKENDS = {"embedded": None, "dace": run_dace_cpu}
+BACKENDS = {"embedded": None, "dace": run_dace_cpu, "dace_gpu": run_dace_gpu}
 INITIAL = {"sine": sine, "cosine_bell": cosine_bell}
 
 
@@ -24,15 +24,15 @@ def advect_one_period(function, degree, order, cells, backend):
     dt = COURANT * h / (degree + 1)
     steps = round(1.0 / dt)
     cell_size = (h, h)
-    element = reference_element(degree)
-    connectivities = element_connectivities(degree)
+    element = reference_element(degree, allocator=backend)
+    connectivities = element_connectivities(degree, allocator=backend)
     operator = right_hand_side.with_backend(backend)
-    initial = interpolate(function, degree, (cells, cells), cell_size)
+    initial = interpolate(function, degree, (cells, cells), cell_size, allocator=backend)
 
     def tendency(u):
-        du_dt = gtx.zeros(u.domain)
+        du_dt = gtx.zeros(u.domain, allocator=backend)
         operator(
-            with_periodic_halo(u),
+            with_periodic_halo(u, allocator=backend),
             element,
             (1.0, 1.0),
             1.0,
